@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -20,7 +20,22 @@ import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl, postForm } from "../../config/api";
 
+// Registry of rendered fields (key -> View ref) used to scroll to the first error.
+const fieldRefs = {};
+const ERROR_ORDER = [
+  "medicalName",
+  "ownerName",
+  "address",
+  "email",
+  "contactNo",
+  "drugLicenseNo",
+  "drugLicenseImage",
+  "password",
+];
+
 const InputField = ({
+  fieldKey,
+  error,
   icon,
   label,
   value,
@@ -31,12 +46,17 @@ const InputField = ({
   showEye,
   onToggleEye,
 }) => (
-  <View style={styles.inputGroup}>
+  <View
+    style={styles.inputGroup}
+    ref={(r) => {
+      if (fieldKey) fieldRefs[fieldKey] = r;
+    }}
+  >
     <View style={styles.labelRow}>
       <Feather name={icon} size={16} color="#0891b2" style={styles.labelIcon} />
       <Text style={styles.label}>{label}</Text>
     </View>
-    <View style={styles.inputWrapper}>
+    <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
       <TextInput
         style={[styles.input, showEye !== undefined && { paddingRight: 50 }]}
         value={value}
@@ -57,6 +77,7 @@ const InputField = ({
         </TouchableOpacity>
       )}
     </View>
+    {error ? <Text style={styles.fieldError}>{error}</Text> : null}
   </View>
 );
 
@@ -74,6 +95,52 @@ export default function MedicalSignup() {
   const [licenseImage, setLicenseImage] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const scrollRef = useRef(null);
+
+  // Scroll to the first field that has an error.
+  useEffect(() => {
+    const key = ERROR_ORDER.find((k) => errors[k] && fieldRefs[k]);
+    if (!key) return undefined;
+    const t = setTimeout(() => {
+      const node = fieldRefs[key];
+      const inner = scrollRef.current?.getInnerViewRef?.();
+      if (!node || !inner) return;
+      node.measureLayout(
+        inner,
+        (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true }),
+        () => {}
+      );
+    }, 60);
+    return () => clearTimeout(t);
+  }, [errors]);
+
+  const setField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+    if (submitError) setSubmitError("");
+  };
+
+  const validate = () => {
+    const e = {};
+    const t = (v) => String(v || "").trim();
+    if (t(form.medicalName).length < 2) e.medicalName = t(form.medicalName) ? "Store name is too short" : "Store name is required";
+    if (t(form.ownerName).length < 2) e.ownerName = t(form.ownerName) ? "Owner name is too short" : "Owner name is required";
+    if (t(form.address).length < 5) e.address = t(form.address) ? "Enter the complete address" : "Address is required";
+    if (!t(form.email)) e.email = "Email is required";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t(form.email))) e.email = "Enter a valid email address";
+    const phoneLen = t(form.contactNo).length;
+    if (!phoneLen) e.contactNo = "Contact number is required";
+    else if (phoneLen < 7 || phoneLen > 20) e.contactNo = "Enter a valid phone number (7-20 characters)";
+    const lic = t(form.drugLicenseNo).length;
+    if (!lic) e.drugLicenseNo = "Drug license number is required";
+    else if (lic < 4) e.drugLicenseNo = "Enter a valid drug license number";
+    if (!licenseImage) e.drugLicenseImage = "Drug license image is required";
+    if (!form.password) e.password = "Password is required";
+    else if (form.password.length < 8) e.password = "Password must be at least 8 characters";
+    return e;
+  };
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -93,26 +160,15 @@ export default function MedicalSignup() {
 
     if (!result.canceled) {
       setLicenseImage(result.assets[0]);
+      setErrors((prev) => ({ ...prev, drugLicenseImage: undefined }));
     }
   };
 
   const handleSubmit = async () => {
-    if (
-      !form.medicalName ||
-      !form.ownerName ||
-      !form.address ||
-      !form.email ||
-      !form.contactNo ||
-      !form.drugLicenseNo ||
-      !form.password ||
-      !licenseImage
-    ) {
-      Alert.alert(
-        "Error",
-        "Please fill in all required fields and upload your license image.",
-      );
-      return;
-    }
+    setSubmitError("");
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
 
     setIsLoading(true);
     try {
@@ -175,11 +231,27 @@ export default function MedicalSignup() {
         throw new Error(res.message || "Signup failed");
       }
     } catch (err) {
-      let errorMsg = err.message;
-      if (err.body && err.body.errors && err.body.errors.length > 0) {
-        errorMsg = err.body.errors.join("\n");
+      const msg = String(err.message || "");
+      const lower = msg.toLowerCase();
+      const next = {};
+      if (lower.includes("email") && (lower.includes("already") || lower.includes("registered"))) {
+        next.email = "This email is already registered";
+      } else if (lower.includes("license") && (lower.includes("already") || lower.includes("registered"))) {
+        next.drugLicenseNo = "This drug license number is already registered";
+      } else if (lower.includes("phone") || lower.includes("contact")) {
+        if (lower.includes("already")) next.contactNo = "This contact number is already registered";
       }
-      Alert.alert("Signup Error", errorMsg);
+      // Field messages from a 400 validation response, e.g. "Password must be at least 8 characters".
+      const list = Array.isArray(err.body?.errors) ? err.body.errors : [];
+      for (const item of list) {
+        const text = typeof item === "string" ? item : item?.message;
+        const key = typeof item === "object" ? item?.field : null;
+        if (key && ERROR_ORDER.includes(key)) next[key] = text;
+        else if (/password/i.test(text || "")) next.password = text;
+        else if (/email/i.test(text || "")) next.email = text;
+      }
+      if (Object.keys(next).length > 0) setErrors((prev) => ({ ...prev, ...next }));
+      else setSubmitError(msg || "Signup failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -193,6 +265,7 @@ export default function MedicalSignup() {
           style={styles.keyboardView}
         >
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
@@ -216,28 +289,36 @@ export default function MedicalSignup() {
                 icon="home"
                 label="Medical Store Name"
                 value={form.medicalName}
-                onChangeText={(text) => setForm({ ...form, medicalName: text })}
+                fieldKey="medicalName"
+                error={errors.medicalName}
+                onChangeText={(text) => setField("medicalName", text)}
                 placeholder="Enter store name"
               />
               <InputField
                 icon="user"
                 label="Owner Name"
                 value={form.ownerName}
-                onChangeText={(text) => setForm({ ...form, ownerName: text })}
+                fieldKey="ownerName"
+                error={errors.ownerName}
+                onChangeText={(text) => setField("ownerName", text)}
                 placeholder="Enter owner's name"
               />
               <InputField
                 icon="map-pin"
                 label="Address"
                 value={form.address}
-                onChangeText={(text) => setForm({ ...form, address: text })}
+                fieldKey="address"
+                error={errors.address}
+                onChangeText={(text) => setField("address", text)}
                 placeholder="Complete address"
               />
               <InputField
                 icon="mail"
                 label="Email Address"
                 value={form.email}
-                onChangeText={(text) => setForm({ ...form, email: text })}
+                fieldKey="email"
+                error={errors.email}
+                onChangeText={(text) => setField("email", text)}
                 placeholder="your@email.com"
                 keyboardType="email-address"
               />
@@ -245,7 +326,9 @@ export default function MedicalSignup() {
                 icon="phone"
                 label="Contact Number"
                 value={form.contactNo}
-                onChangeText={(text) => setForm({ ...form, contactNo: text })}
+                fieldKey="contactNo"
+                error={errors.contactNo}
+                onChangeText={(text) => setField("contactNo", text)}
                 placeholder="Phone number"
                 keyboardType="phone-pad"
               />
@@ -253,14 +336,19 @@ export default function MedicalSignup() {
                 icon="shield"
                 label="Drug License Number"
                 value={form.drugLicenseNo}
-                onChangeText={(text) =>
-                  setForm({ ...form, drugLicenseNo: text })
-                }
+                fieldKey="drugLicenseNo"
+                error={errors.drugLicenseNo}
+                onChangeText={(text) => setField("drugLicenseNo", text)}
                 placeholder="License number"
               />
 
               {/* Image Picker */}
-              <View style={styles.imagePickerGroup}>
+              <View
+                style={styles.imagePickerGroup}
+                ref={(r) => {
+                  fieldRefs.drugLicenseImage = r;
+                }}
+              >
                 <Text style={styles.label}>Drug License Image</Text>
                 <TouchableOpacity
                   style={styles.imagePicker}
@@ -290,18 +378,25 @@ export default function MedicalSignup() {
                     </View>
                   )}
                 </TouchableOpacity>
+                {errors.drugLicenseImage ? (
+                  <Text style={styles.fieldError}>{errors.drugLicenseImage}</Text>
+                ) : null}
               </View>
 
               <InputField
                 icon="lock"
                 label="Password"
                 value={form.password}
-                onChangeText={(text) => setForm({ ...form, password: text })}
+                fieldKey="password"
+                error={errors.password}
+                onChangeText={(text) => setField("password", text)}
                 placeholder="Create password"
                 secureTextEntry={!showPassword}
                 showEye={showPassword}
                 onToggleEye={() => setShowPassword(!showPassword)}
               />
+
+              {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
               {/* Submit Button */}
               <TouchableOpacity
@@ -370,6 +465,9 @@ const styles = {
     shadowRadius: 15,
   },
   inputGroup: { marginBottom: 20 },
+  inputWrapperError: { borderColor: "#dc2626", backgroundColor: "#fef2f2" },
+  fieldError: { color: "#dc2626", fontSize: 12, fontWeight: "700", marginTop: 6 },
+  submitError: { color: "#dc2626", fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 10 },
   labelRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
   labelIcon: { marginRight: 8 },
   label: { fontSize: 14, fontWeight: "600", color: "#475569" },

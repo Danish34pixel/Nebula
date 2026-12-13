@@ -1,3 +1,4 @@
+import AdModal from "../../components/AdModal";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   View,
@@ -23,7 +24,11 @@ import { apiUrl } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
 import IdentityCard from "../../components/stockist/IdentityCard";
 import StockistApprovals from "../../components/stockist/StockistApprovals";
+import StockistDemands from "../../components/stockist/StockistDemands";
 import StaffModel from "../Staff/StaffModel";
+import AnnouncementBell from "../../components/AnnouncementBell";
+import DemandNotificationBell from "../../components/DemandNotificationBell";
+import MedicineIcon from "../../components/MedicineIcon";
 
 const { width } = Dimensions.get("window");
 
@@ -131,8 +136,11 @@ const MedicineCard = ({ medicine }) => (
       style={[styles.cardContainer, { borderColor: "#dbeafe" }]}
     >
       <View style={styles.cardHeader}>
-        <LinearGradient colors={["#3b82f6", "#06b6d4"]} style={styles.iconBox}>
-          <Feather name="package" size={24} color="#fff" />
+        <LinearGradient
+          colors={["#ffffff", "#eff6ff"]}
+          style={[styles.iconBox, { borderWidth: 1, borderColor: "#bfdbfe" }]}
+        >
+          <MedicineIcon size={32} />
         </LinearGradient>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.cardTitle} numberOfLines={1}>
@@ -356,10 +364,6 @@ export default function StockistDashboard() {
       if (Array.isArray(field)) items.push(...field);
       else if (field != null) items.push(field);
     });
-    if (stockist?.companyName) items.push(stockist.companyName);
-    if (stockist?.name) items.push(stockist.name);
-    if (stockist?.title) items.push(stockist.title);
-    if (stockist?.shortName) items.push(stockist.shortName);
     return items;
   };
 
@@ -546,7 +550,7 @@ export default function StockistDashboard() {
       }
 
       if (list.length === 0) {
-        const res = await fetch(apiUrl("/api/stockist"), { headers });
+        const res = await fetch(apiUrl("/api/stockist?limit=1000"), { headers });
         if (res.status === 401) {
           setAuthError(true);
           throw new Error("Unauthorized");
@@ -611,8 +615,8 @@ export default function StockistDashboard() {
       setStockist(target);
 
       const [cRes, mRes, sRes] = await Promise.all([
-        fetch(apiUrl("/company"), { headers }),
-        fetch(apiUrl("/medicine"), { headers }),
+        fetch(apiUrl("/company?limit=1000"), { headers }),
+        fetch(apiUrl("/medicine?limit=1000"), { headers }),
         fetch(apiUrl(`/staff?stockist=${target._id}`), { headers }),
       ]);
 
@@ -799,6 +803,13 @@ export default function StockistDashboard() {
 
   const TAB_CONFIG = [
     {
+      key: "demands",
+      label: "Demands",
+      icon: "inbox",
+      color: "#ef4444",
+      bg: "#fef2f2",
+    },
+    {
       key: "medicines",
       label: "Medicines",
       icon: "package",
@@ -852,6 +863,7 @@ export default function StockistDashboard() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AdModal />
       <LinearGradient colors={["#f5f3ff", "#fdf2f8"]} style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
@@ -865,6 +877,8 @@ export default function StockistDashboard() {
                 "Authorized Stockist"}
             </Text>
           </View>
+          <DemandNotificationBell role="stockist" />
+          <AnnouncementBell />
           <TouchableOpacity
             onPress={() => router.push("/profile")}
             style={styles.profileBtn}
@@ -953,11 +967,17 @@ export default function StockistDashboard() {
                     { backgroundColor: activeTab === t.key ? t.color : t.bg },
                   ]}
                 >
-                  <Feather
-                    name={t.icon}
-                    size={16}
-                    color={activeTab === t.key ? "#fff" : t.color}
-                  />
+                  {t.key === "medicines" ? (
+                    <View style={{ backgroundColor: "#fff", borderRadius: 10, padding: 1 }}>
+                      <MedicineIcon size={18} />
+                    </View>
+                  ) : (
+                    <Feather
+                      name={t.icon}
+                      size={16}
+                      color={activeTab === t.key ? "#fff" : t.color}
+                    />
+                  )}
                   <Text
                     style={[
                       styles.tabText,
@@ -971,7 +991,9 @@ export default function StockistDashboard() {
             </View>
 
             <View style={styles.tabContent}>
-              {activeTab === "approvals" ? (
+              {activeTab === "demands" ? (
+                <StockistDemands stockistId={stockist?._id} />
+              ) : activeTab === "approvals" ? (
                 <StockistApprovals />
               ) : filteredData[activeTab].length > 0 ? (
                 filteredData[activeTab].map((item, i) => {
@@ -1017,7 +1039,13 @@ const StatCard = ({ icon, count, label, colors }) => (
   <View style={styles.statCardWrapper}>
     <LinearGradient colors={["#ffffff", "#ffffff"]} style={styles.statCard}>
       <LinearGradient colors={colors} style={styles.statIconBox}>
-        <Feather name={icon} size={20} color="#fff" />
+        {icon === "package" ? (
+          <View style={{ backgroundColor: "#fff", borderRadius: 12, padding: 2 }}>
+            <MedicineIcon size={28} />
+          </View>
+        ) : (
+          <Feather name={icon} size={20} color="#fff" />
+        )}
       </LinearGradient>
       <Text style={styles.statCount}>{count}</Text>
       <Text style={styles.statLabel}>{label}</Text>

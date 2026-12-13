@@ -1,3 +1,4 @@
+import AdModal from "../../components/AdModal";
 import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -67,6 +68,7 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <AdModal />
       {/* Fallback Nav */}
       <Nav navigation={navigation} />
       

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import MedicineIcon from "../../components/MedicineIcon";
 
 const AdminDashboard = () => {
   const router = useRouter();
@@ -107,10 +108,10 @@ const AdminDashboard = () => {
             onPress={() => router.push("/Admin/create-medicine")}
           >
             <LinearGradient
-              colors={["#f472b6", "#db2777"]}
-              style={styles.iconBox}
+              colors={["#ffffff", "#fdf2f8"]}
+              style={[styles.iconBox, { borderWidth: 1, borderColor: "#fbcfe8" }]}
             >
-              <Feather name="tablet" size={32} color="#fff" />
+              <MedicineIcon size={40} />
             </LinearGradient>
             <View style={styles.menuText}>
               <Text style={styles.menuTitle}>Create Medicine</Text>

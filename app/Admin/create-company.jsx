@@ -45,7 +45,7 @@ export default function AdminCreateCompany() {
   const fetchStockists = useCallback(async () => {
     setStockistsLoading(true);
     try {
-      const json = await requestJson("/stockist");
+      const json = await requestJson("/stockist?limit=1000");
 
       console.log("[AdminCreateCompany] Full API response:", json);
 

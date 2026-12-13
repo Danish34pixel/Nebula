@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -44,6 +44,35 @@ export default function PurchaserSignup() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+
+  // Scroll-to-error support: remember each field's layout and scroll to the
+  // first one that has a problem after a failed validation / server error.
+  const scrollRef = useRef(null);
+  const pos = useRef({});
+  const track = (key, parent) => ({
+    onLayout: (e) => {
+      pos.current[key] = { y: e.nativeEvent.layout.y, parent };
+    },
+  });
+  const absoluteY = (key) => {
+    const entry = pos.current[key];
+    if (!entry) return null;
+    const parentY = entry.parent ? pos.current[entry.parent]?.y || 0 : 0;
+    const cardY = key === "card" ? 0 : pos.current.card?.y || 0;
+    return entry.y + parentY + cardY;
+  };
+  const FIELD_ORDER = [
+    "fullName", "address", "contactNo", "email", "password",
+    "confirmPassword", "aadharImage", "photo", "stockists",
+  ];
+  const scrollToFirstError = (errs) => {
+    const key = FIELD_ORDER.find((k) => errs && errs[k]) || "errorCard";
+    // Wait a frame so freshly rendered error text has been laid out.
+    setTimeout(() => {
+      const y = absoluteY(key) ?? absoluteY("card") ?? 0;
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true });
+    }, 50);
+  };
   const [stockists, setStockists] = useState([]);
   const [selectedStockists, setSelectedStockists] = useState([]);
   const [loadingStockists, setLoadingStockists] = useState(false);
@@ -146,6 +175,7 @@ export default function PurchaserSignup() {
     }
 
     setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) scrollToFirstError(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
@@ -242,9 +272,13 @@ export default function PurchaserSignup() {
 
       router.push("/purchasermiddle");
     } catch (error) {
-      setErrorMessage(
-        error.message || "Something went wrong. Please try again.",
-      );
+      const msg = error.message || "Something went wrong. Please try again.";
+      setErrorMessage(msg);
+      const fieldErrs = /already (registered|exist)/i.test(msg)
+        ? { email: "This email is already registered" }
+        : {};
+      if (fieldErrs.email) setErrors((prev) => ({ ...prev, ...fieldErrs }));
+      scrollToFirstError(fieldErrs);
     } finally {
       setIsSubmitting(false);
     }
@@ -311,7 +345,7 @@ export default function PurchaserSignup() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.container}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent}>
           <View style={styles.logoContainer}>
             <Image
               source={require("../../assets/images/final-logo.png")}
@@ -330,9 +364,9 @@ export default function PurchaserSignup() {
               </Text>
             </View>
           </View>
-          <View style={styles.card}>
+          <View style={styles.card} {...track("card")}>
             {errorMessage ? (
-              <View style={styles.errorCard}>
+              <View style={styles.errorCard} {...track("errorCard")}>
                 <View style={styles.errorHeader}>
                   <Feather name="alert-circle" size={20} color="#ef4444" />
                   <Text style={styles.errorText}>{errorMessage}</Text>
@@ -351,7 +385,7 @@ export default function PurchaserSignup() {
               </View>
             ) : null}
 
-            <View style={styles.inputGroup}>
+            <View style={styles.inputGroup} {...track("fullName")}>
               <Text style={styles.label}>FULL NAME</Text>
               <TextInput
                 style={[
@@ -367,7 +401,7 @@ export default function PurchaserSignup() {
               ) : null}
             </View>
 
-            <View style={styles.inputGroup}>
+            <View style={styles.inputGroup} {...track("address")}>
               <Text style={styles.label}>ADDRESS</Text>
               <TextInput
                 style={[
@@ -386,7 +420,7 @@ export default function PurchaserSignup() {
               ) : null}
             </View>
 
-            <View style={styles.inputGroup}>
+            <View style={styles.inputGroup} {...track("contactNo")}>
               <Text style={styles.label}>CONTACT NUMBER</Text>
               <TextInput
                 style={[
@@ -404,7 +438,7 @@ export default function PurchaserSignup() {
               ) : null}
             </View>
 
-            <View style={styles.inputGroup}>
+            <View style={styles.inputGroup} {...track("email")}>
               <Text style={styles.label}>EMAIL ADDRESS</Text>
               <TextInput
                 style={[styles.input, errors.email ? styles.inputError : null]}
@@ -419,8 +453,8 @@ export default function PurchaserSignup() {
               ) : null}
             </View>
 
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
+            <View style={styles.row} {...track("rowPwd")}>
+              <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]} {...track("password", "rowPwd")}>
                 <Text style={styles.label}>PASSWORD</Text>
                 <View
                   style={[
@@ -451,7 +485,7 @@ export default function PurchaserSignup() {
                   <Text style={styles.fieldError}>{errors.password}</Text>
                 ) : null}
               </View>
-              <View style={[styles.inputGroup, { flex: 1 }]}>
+              <View style={[styles.inputGroup, { flex: 1 }]} {...track("confirmPassword", "rowPwd")}>
                 <Text style={styles.label}>CONFIRM</Text>
                 <View
                   style={[
@@ -488,8 +522,8 @@ export default function PurchaserSignup() {
               </View>
             </View>
 
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
+            <View style={styles.row} {...track("rowImg")}>
+              <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]} {...track("aadharImage", "rowImg")}>
                 <Text style={styles.label}>AADHAR CARD</Text>
                 <TouchableOpacity
                   style={[
@@ -516,7 +550,7 @@ export default function PurchaserSignup() {
                   )}
                 </TouchableOpacity>
               </View>
-              <View style={[styles.inputGroup, { flex: 1 }]}>
+              <View style={[styles.inputGroup, { flex: 1 }]} {...track("photo", "rowImg")}>
                 <Text style={styles.label}>YOUR PHOTO</Text>
                 <TouchableOpacity
                   style={[
@@ -545,7 +579,7 @@ export default function PurchaserSignup() {
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
+            <View style={styles.inputGroup} {...track("stockists")}>
               <Text style={styles.label}>SELECT STOCKISTS (MIN. 3)</Text>
               {selectedStockists.length > 0 ? (
                 <View style={styles.tokensRow}>

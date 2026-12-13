@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
+import AnnouncementBell from "../../components/AnnouncementBell";
+import DemandNotificationBell from "../../components/DemandNotificationBell";
 import {
   View,
   Text,
@@ -18,6 +20,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStorage } from "../../utils/secureStore";
 import { fetchJson } from "../../config/api";
+import MedicineIcon from "../../components/MedicineIcon";
 
 const medicineReferencesStockist = (med, stockist) => {
   if (!med || !stockist) return false;
@@ -538,7 +541,6 @@ export default function Nav({ navigation: navProp }) {
             };
           });
           setSectionData(mapped);
-          setSelectedStockists(mapped);
           if (__DEV__) {
             console.log("[Nav] State updated with", mapped.length, "stockists");
           }
@@ -564,8 +566,8 @@ export default function Nav({ navigation: navProp }) {
     try {
       const [jsonStockist, jsonMedicine, jsonCompany] = await Promise.all([
         fetchJson(`/stockist?page=${p}&limit=${limit}`),
-        fetchJson("/medicine"),
-        fetchJson("/company"),
+        fetchJson("/medicine?limit=1000"),
+        fetchJson("/company?limit=1000"),
       ]);
 
       const medicines = extractCollection(jsonMedicine, [
@@ -1176,12 +1178,16 @@ export default function Nav({ navigation: navProp }) {
         <View style={styles.logoRow}>
           <Text style={styles.logoText}>M</Text>
         </View>
-        <TouchableOpacity
-          style={styles.menuBtn}
-          onPress={() => setIsMenuOpen(true)}
-        >
-          <Feather name="menu" size={24} color="#5b21b6" />
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <DemandNotificationBell role="owner" />
+          <AnnouncementBell />
+          <TouchableOpacity
+            style={[styles.menuBtn, { marginLeft: 12 }]}
+            onPress={() => setIsMenuOpen(true)}
+          >
+            <Feather name="menu" size={24} color="#5b21b6" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main Search Area */}
@@ -1217,13 +1223,13 @@ export default function Nav({ navigation: navProp }) {
             onPress={() => setShowFilterModal(true)}
             style={styles.filterBtn}
           >
-            <Text style={{ fontSize: 24 }}>
-              {filterType === "medicine"
-                ? "💊"
-                : filterType === "company"
-                  ? "🏥"
-                  : "⚕"}
-            </Text>
+            {filterType === "medicine" ? (
+              <MedicineIcon size={30} />
+            ) : (
+              <Text style={{ fontSize: 24 }}>
+                {filterType === "company" ? "🏥" : "⚕"}
+              </Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -1240,13 +1246,15 @@ export default function Nav({ navigation: navProp }) {
                   onPress={() => handleSuggestionClick(sug)}
                 >
                   <View style={styles.sugIconBox}>
-                    <Text style={{ color: "#fff" }}>
-                      {filterType === "medicine"
-                        ? "💊"
-                        : filterType === "company"
-                          ? "🏥"
-                          : "⚕"}
-                    </Text>
+                    {filterType === "medicine" ? (
+                      <View style={{ backgroundColor: "#fff", borderRadius: 10, padding: 2 }}>
+                        <MedicineIcon size={28} />
+                      </View>
+                    ) : (
+                      <Text style={{ color: "#fff" }}>
+                        {filterType === "company" ? "🏥" : "⚕"}
+                      </Text>
+                    )}
                   </View>
                   <Text style={styles.sugText} numberOfLines={1}>
                     {sug}
@@ -1272,7 +1280,7 @@ export default function Nav({ navigation: navProp }) {
             onPress={clearResults}
           >
             <Feather name="chevron-left" size={24} color="#4b5563" />
-            <Text style={styles.closeOverlayText}>Back to Map</Text>
+            <Text style={styles.closeOverlayText}>Back</Text>
           </TouchableOpacity>
 
           <View style={styles.resultsHeaderBox}>
@@ -1368,7 +1376,9 @@ export default function Nav({ navigation: navProp }) {
               ]}
               onPress={() => handleFilterTypeChange("medicine")}
             >
-              <Text style={styles.filterOptIcon}>💊</Text>
+              <View style={{ marginRight: 16 }}>
+                <MedicineIcon size={30} />
+              </View>
               <Text
                 style={[
                   styles.filterOptText,

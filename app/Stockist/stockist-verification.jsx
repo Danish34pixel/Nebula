@@ -83,9 +83,9 @@ const StockistVerification = () => {
               console.log("[Verification] Approval confirmed! Redirecting...");
               await AsyncStorage.multiRemove(["pendingStockistId", "pendingUserId"]);
               setChecking(false);
-              // Check if it's a medical owner or stockist based on the route if possible, 
-              // but stockist-login is a safe bet for this screen.
-              router.replace("/Stockist/stockist-dashboard"); 
+              // No session exists yet (tokens are only issued on login), so
+              // send the approved stockist to the login screen.
+              router.replace("/Stockist/stockist-login");
               return;
             } else if (json.data.declined || status === "declined" || status === "Declined") {
               setMessage("Document verification failed. Your registration was declined.");

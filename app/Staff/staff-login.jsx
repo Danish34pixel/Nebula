@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -26,6 +25,7 @@ export default function StaffLogin() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     // Load remembered email if exists
@@ -42,7 +42,7 @@ export default function StaffLogin() {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Please fill in all fields");
+      setErrorMsg("Please fill in all fields");
       return;
     }
 
@@ -82,7 +82,7 @@ export default function StaffLogin() {
         router.replace("/profile");
       }
     } catch (err) {
-      Alert.alert("Login Error", err.message);
+      setErrorMsg(err.message);
     } finally {
       setLoading(false);
     }
@@ -130,6 +130,9 @@ export default function StaffLogin() {
               </View>
 
               <View style={styles.form}>
+                {!!errorMsg && (
+                  <Text style={{ color: "#dc2626", fontSize: 13, marginBottom: 10 }}>{errorMsg}</Text>
+                )}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Email Address</Text>
                   <View style={styles.inputWrapper}>

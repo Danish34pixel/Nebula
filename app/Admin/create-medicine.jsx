@@ -26,6 +26,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { apiUrl, fetchJson, requestJson, postJson } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
+import MedicineIcon from "../../components/MedicineIcon";
 
 const { width, height } = Dimensions.get("window");
 
@@ -51,8 +52,8 @@ export default function AdminCreateMedicine() {
     setFetchingData(true);
     try {
       const [jsonC, jsonS] = await Promise.all([
-        requestJson("/company"),
-        requestJson("/stockist"),
+        requestJson("/company?limit=1000"),
+        requestJson("/stockist?limit=1000"),
       ]);
 
       console.log("[AdminCreateMedicine] Full API responses:", {
@@ -361,7 +362,7 @@ export default function AdminCreateMedicine() {
 
             <View style={styles.section}>
               <View style={styles.sectionLabelRow}>
-                <Feather name="activity" size={20} color="#3b82f6" />
+                <MedicineIcon size={26} />
                 <Text style={styles.sectionLabel}>Medicine Details</Text>
               </View>
               <View style={styles.inputGroup}>

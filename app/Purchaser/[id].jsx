@@ -1,5 +1,8 @@
+import AdModal from "../../components/AdModal";
+import AnnouncementBell from "../../components/AnnouncementBell";
 import React, { useEffect, useState } from "react";
 import {
+  Linking,
   View,
   Text,
   StyleSheet,
@@ -18,6 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStorage } from "../../utils/secureStore";
 import { apiUrl, fetchJson } from "../../config/api";
+import MedicineIcon from "../../components/MedicineIcon";
 
 export default function PurchaserDashboard() {
   const { id } = useLocalSearchParams();
@@ -34,6 +38,7 @@ export default function PurchaserDashboard() {
   const [medLoading, setMedLoading] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [pendingUrgentCount, setPendingUrgentCount] = useState(0);
 
   useEffect(() => {
     const fetchPurchaser = async () => {
@@ -60,6 +65,14 @@ export default function PurchaserDashboard() {
 
   useEffect(() => {
     if (activeTab !== "medical") return;
+    // Pending urgent request count for the badge
+    fetchJson("/urgent-request/pending")
+      .then((res) => setPendingUrgentCount((res.data || []).length))
+      .catch(() => {});
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== "medical") return;
     const fetchData = async () => {
       setMedLoading(true);
       try {
@@ -67,7 +80,7 @@ export default function PurchaserDashboard() {
         const headers = {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         };
-        const res = await fetch(apiUrl("/medicine"), { headers });
+        const res = await fetch(apiUrl("/medicine?limit=1000"), { headers });
         const json = await res.json();
         const nextMedicines = Array.isArray(json?.data)
           ? json.data
@@ -330,6 +343,7 @@ export default function PurchaserDashboard() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AdModal />
       {/* Top Bar */}
       <LinearGradient colors={["#1d4ed8", "#1e3a8a"]} style={styles.topBar}>
         <View style={styles.topBarLeft}>
@@ -348,9 +362,12 @@ export default function PurchaserDashboard() {
             <Text style={styles.topBarRole}>Authorized Purchaser</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-          <Feather name="log-out" size={18} color="#bfdbfe" />
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <AnnouncementBell />
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+            <Feather name="log-out" size={18} color="#bfdbfe" />
+          </TouchableOpacity>
+        </View>
       </LinearGradient>
 
       {/* Tab Bar */}
@@ -547,13 +564,43 @@ export default function PurchaserDashboard() {
       {/* ── TAB: MEDICAL DASHBOARD ── */}
       {activeTab === "medical" ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Urgent Requests button */}
+          <TouchableOpacity
+            style={styles.urgentCard}
+            onPress={() => router.push("/Purchaser/urgent-requests")}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={["#ef4444", "#dc2626"]}
+              style={styles.urgentCardGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <Feather name="alert-circle" size={22} color="#fff" />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.urgentCardTitle}>Urgent Requests</Text>
+                <Text style={styles.urgentCardSub}>
+                  Medical owners need items fast — be first to accept
+                </Text>
+              </View>
+              {pendingUrgentCount > 0 && (
+                <View style={styles.urgentBadge}>
+                  <Text style={styles.urgentBadgeText}>{pendingUrgentCount}</Text>
+                </View>
+              )}
+              <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
+            </LinearGradient>
+          </TouchableOpacity>
+
           {/* Summary Cards */}
           <View style={styles.statsRow}>
             <LinearGradient
               colors={["#1d4ed8", "#2563eb"]}
               style={styles.statCard}
             >
-              <Feather name="package" size={22} color="#bfdbfe" />
+              <View style={{ backgroundColor: "#fff", borderRadius: 12, padding: 2 }}>
+                <MedicineIcon size={28} />
+              </View>
               <Text style={styles.statValue}>{medicines.length}</Text>
               <Text style={styles.statLabel}>Medicines</Text>
             </LinearGradient>
@@ -735,7 +782,7 @@ export default function PurchaserDashboard() {
                 activeOpacity={0.7}
               >
                 <View style={styles.medIconBox}>
-                  <Feather name="box" size={20} color="#1d4ed8" />
+                  <MedicineIcon size={26} />
                 </View>
                 <View style={styles.medInfo}>
                   <Text style={styles.medName}>{m.name}</Text>
@@ -1151,6 +1198,41 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   hologram: { height: 6, width: "100%" },
+
+  // Urgent Requests CTA
+  urgentCard: {
+    borderRadius: 18,
+    overflow: "hidden",
+    marginBottom: 16,
+    shadowColor: "#ef4444",
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  urgentCardGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  urgentCardTitle: { color: "#fff", fontWeight: "bold", fontSize: 15 },
+  urgentCardSub: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 11,
+    marginTop: 2,
+  },
+  urgentBadge: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    minWidth: 24,
+    height: 24,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 6,
+    marginRight: 4,
+  },
+  urgentBadgeText: { color: "#dc2626", fontWeight: "bold", fontSize: 13 },
 
   // Medical Dashboard
   statsRow: { flexDirection: "row", gap: 10, marginBottom: 20 },

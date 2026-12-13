@@ -1,3 +1,5 @@
+import AdModal from "../../components/AdModal";
+import AnnouncementBell from "../../components/AnnouncementBell";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
@@ -163,6 +165,10 @@ export default function StaffDetails() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AdModal />
+      <View style={{ position: "absolute", top: 12, right: 16, zIndex: 20 }}>
+        <AnnouncementBell />
+      </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.cardWrapper}>
           <View style={styles.idCard}>

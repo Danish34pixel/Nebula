@@ -9,7 +9,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -30,13 +29,14 @@ const InputField = ({
   showPasswordToggle,
   showPassword,
   setShowPassword,
+  error,
 }) => (
   <View style={styles.inputGroup}>
     <View style={styles.labelRow}>
       <Feather name={icon} size={16} color="#3b82f6" style={styles.labelIcon} />
       <Text style={styles.label}>{label}</Text>
     </View>
-    <View style={styles.inputWrapper}>
+    <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
       <TextInput
         style={styles.input}
         value={value}
@@ -60,6 +60,7 @@ const InputField = ({
         </TouchableOpacity>
       )}
     </View>
+    {error ? <Text style={styles.fieldError}>{error}</Text> : null}
   </View>
 );
 
@@ -69,6 +70,8 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -83,10 +86,12 @@ export default function Login() {
   }, []);
 
   const handleSubmit = async () => {
-    if (!form.email || !form.password) {
-      Alert.alert("Error", "Please fill in all fields.");
-      return;
-    }
+    setErrorMsg("");
+    const nextErrors = {};
+    if (!form.email.trim()) nextErrors.email = "Email is required";
+    if (!form.password) nextErrors.password = "Password is required";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     setIsLoading(true);
 
@@ -101,7 +106,11 @@ export default function Login() {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setErrorMsg("Invalid credentials");
+        return;
+      }
       if (!response.ok) {
         throw new Error(data.message || "Login failed");
       }
@@ -116,10 +125,6 @@ export default function Login() {
         if (!isApproved && data.user._id) {
           // Not approved yet; redirect to waiting room
           await AsyncStorage.setItem("pendingUserId", String(data.user._id));
-          Alert.alert(
-            "Pending",
-            "Your account is still under verification by the admin.",
-          );
           router.replace("/MedicalOwner/MedicalMiddle");
           return;
         }
@@ -138,17 +143,12 @@ export default function Login() {
         // Clean up any stray pending ids
         await AsyncStorage.multiRemove(["pendingStockistId", "pendingUserId"]);
 
-        Alert.alert("Success", "Login successful!");
-        // Navigate to the dashboard or home
-        setTimeout(() => router.replace("/Home"), 500);
+        router.replace("/Home");
       } else {
         throw new Error("Invalid response format from server");
       }
     } catch (err) {
-      Alert.alert(
-        "Login Error",
-        err.message || "Login failed. Please check your credentials.",
-      );
+      setErrorMsg(err.message || "Login failed. Please check your credentials.");
     } finally {
       setIsLoading(false);
     }
@@ -200,7 +200,14 @@ export default function Login() {
                 icon="mail"
                 label="Email Address"
                 value={form.email}
-                onChangeText={(text) => setForm({ ...form, email: text })}
+                onChangeText={(text) => {
+                  setForm({ ...form, email: text });
+                  if (errors.email || errorMsg) {
+                    setErrors((p) => ({ ...p, email: undefined }));
+                    setErrorMsg("");
+                  }
+                }}
+                error={errors.email || (errorMsg ? " " : "")}
                 placeholder="Enter your email address"
                 keyboardType="email-address"
               />
@@ -209,7 +216,14 @@ export default function Login() {
                 icon="lock"
                 label="Password"
                 value={form.password}
-                onChangeText={(text) => setForm({ ...form, password: text })}
+                onChangeText={(text) => {
+                  setForm({ ...form, password: text });
+                  if (errors.password || errorMsg) {
+                    setErrors((p) => ({ ...p, password: undefined }));
+                    setErrorMsg("");
+                  }
+                }}
+                error={errors.password || (errorMsg ? " " : "")}
                 placeholder="Enter your password"
                 secureTextEntry={true}
                 showPasswordToggle={true}
@@ -240,6 +254,8 @@ export default function Login() {
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
               </View>
+
+              {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
               {/* Submit Button */}
               <TouchableOpacity
@@ -354,6 +370,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 15,
     color: "#1e293b",
+  },
+  inputWrapperError: { borderColor: "#dc2626", backgroundColor: "#fef2f2" },
+  fieldError: { color: "#dc2626", fontSize: 12, fontWeight: "700", marginTop: 6 },
+  errorText: {
+    color: "#dc2626",
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "center",
+    marginBottom: 10,
   },
   eyeIcon: { padding: 4 },
   optionsRow: {

@@ -158,11 +158,17 @@ export default function CreateStaff() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "Failed to create staff");
 
-      Alert.alert("Success", user ? "Staff member created successfully!" : "Registration successful! Please login.");
-      if (user) {
-        router.replace("/Stockist/stockist-dashboard");
+      if (isStaffManager) Alert.alert("Success", "Staff member created successfully!");
+      if (isStaffManager) {
+        // Go back to where the manager came from (stockist dashboard or admin
+        // panel) instead of always opening the stockist dashboard.
+        if (router.canGoBack()) router.back();
+        else router.replace(user?.role === "admin" ? "/Admin" : "/Stockist/stockist-dashboard");
       } else {
-        router.replace("/Staff/staff-login");
+        router.replace({
+          pathname: "/Staff/staff-verification",
+          params: { id: String(data?.user?._id || ""), org: String(data?.user?.workForName || "") },
+        });
       }
     } catch (err) {
       setErrorMsg(String(err));

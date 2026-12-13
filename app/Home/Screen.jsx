@@ -18,6 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStorage } from "../../utils/secureStore";
 import { fetchJson } from "../../config/api";
+import MedicineIcon from "../../components/MedicineIcon";
 
 const medicineReferencesStockist = (med, stockist) => {
   if (!med || !stockist) return false;
@@ -677,7 +678,9 @@ const Screen = ({ navigation: navProp }) => {
             </View>
           </View>
         </View>
-        <Text style={styles.bannerIcon}>💊</Text>
+        <View style={styles.bannerLogoCircle}>
+          <MedicineIcon size={56} />
+        </View>
       </LinearGradient>
 
       {isAdmin && (
@@ -693,6 +696,19 @@ const Screen = ({ navigation: navProp }) => {
           </LinearGradient>
         </TouchableOpacity>
       )}
+
+      <TouchableOpacity
+        onPress={() => navigation.navigate("/MedicalOwner/urgent-request")}
+        style={styles.urgentButtonContainer}
+      >
+        <LinearGradient
+          colors={["#ef4444", "#dc2626"]}
+          style={styles.urgentGradient}
+        >
+          <Text style={styles.urgentIcon}>🚨</Text>
+          <Text style={styles.urgentText}>Need Medicine Urgently?</Text>
+        </LinearGradient>
+      </TouchableOpacity>
 
       <View style={styles.subHeader}>
         <View>
@@ -905,7 +921,7 @@ const Screen = ({ navigation: navProp }) => {
               {currentSection.Medicines.slice(0, 5).map((medicine, i) => (
                 <View key={i} style={styles.medItemRow}>
                   <View style={styles.medIconBox}>
-                    <Text style={styles.medIcon}>💊</Text>
+                    <MedicineIcon size={22} />
                   </View>
                   <View style={styles.medItemTextCol}>
                     <Text style={styles.medName}>{medicine}</Text>
@@ -1124,6 +1140,14 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   bannerPillText: { color: "rgba(255,255,255,0.9)", fontSize: 12 },
   bannerIcon: { fontSize: 48, opacity: 0.9 },
+  bannerLogoCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   adminButtonContainer: {
     marginBottom: 32,
     borderRadius: 16,
@@ -1135,6 +1159,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   adminText: { color: "#ffffff", fontWeight: "bold" },
+  urgentButtonContainer: {
+    marginBottom: 32,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  urgentGradient: {
+    paddingVertical: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  urgentIcon: { fontSize: 18 },
+  urgentText: { color: "#ffffff", fontWeight: "bold", fontSize: 15 },
   subHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

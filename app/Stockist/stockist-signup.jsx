@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -23,6 +23,10 @@ import { apiUrl, postForm } from "../../config/api";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
 const { width } = Dimensions.get("window");
+
+// Registry of rendered inputs (key -> View ref) used to scroll to the first error.
+const fieldRefs = {};
+const ERROR_ORDER = ["name","email","phone","password","address.street","address.pincode","licenseNumber","licenseExpiry","dob"];
 
 export default function StockistSignup() {
   const router = useRouter();
@@ -49,6 +53,24 @@ export default function StockistSignup() {
   const [previews, setPreviews] = useState({ profile: null, license: null });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const key = ERROR_ORDER.find((k) => errors[k] && fieldRefs[k]);
+    if (!key) return;
+    const t = setTimeout(() => {
+      const node = fieldRefs[key];
+      const inner = scrollRef.current?.getInnerViewRef?.();
+      if (!node || !inner) return;
+      node.measureLayout(
+        inner,
+        (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true }),
+        () => {}
+      );
+    }, 60);
+    return () => clearTimeout(t);
+  }, [errors]);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [dateField, setDateField] = useState(null); // 'dob' or 'licenseExpiry'
 
@@ -102,6 +124,12 @@ export default function StockistSignup() {
     if (step === 1) {
       if (!form.name.trim()) newErrors.name = "Firm name is required";
       if (!form.email.trim()) newErrors.email = "Email is required";
+      else if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(form.email.trim()))
+        newErrors.email = "Enter a valid email address";
+      const phoneLen = form.phone.trim().length;
+      if (!phoneLen) newErrors.phone = "Phone number is required";
+      else if (phoneLen < 7 || phoneLen > 20)
+        newErrors.phone = "Enter a valid phone number (7-20 characters)";
       if (!form.password || form.password.length < 6)
         newErrors.password = "Password min 6 chars";
     } else if (step === 2) {
@@ -151,6 +179,7 @@ export default function StockistSignup() {
   };
 
   const handleSubmit = async () => {
+    setSubmitError("");
     setLoading(true);
     try {
       const formData = new FormData();
@@ -200,7 +229,10 @@ export default function StockistSignup() {
             }
           }
         } else if (key === "phone") {
-          formData.append("contactNo", value); // Sync with Purchaser the use of contactNo
+          // Monster's /api/stockist/register reads `phone` (and requires it);
+          // keep contactNo too for parity with the Purchaser payload.
+          formData.append("phone", String(value || "").trim());
+          formData.append("contactNo", String(value || "").trim());
         } else if (value && typeof value === "string") {
           formData.append(key, value.trim());
         } else if (value !== null && value !== undefined) {
@@ -236,7 +268,25 @@ export default function StockistSignup() {
         throw new Error(response.message || "Registration failed");
       }
     } catch (err) {
-      Alert.alert("Registration Failed", err.message || "Connection Error");
+      // Show server-side problems in red, on the field they belong to.
+      const msg = String(err.message || "Connection Error");
+      const lower = msg.toLowerCase();
+      const fieldErrors = {};
+      if (lower.includes("email") && lower.includes("already"))
+        fieldErrors.email = "This email is already registered";
+      if (lower.includes("phone") && lower.includes("already"))
+        fieldErrors.phone = "This phone number is already registered";
+      if (lower.includes("name is required"))
+        fieldErrors.name = "Firm name is required";
+      if (lower.includes("contact number"))
+        fieldErrors.phone = "A valid phone number (7-20 characters) is required";
+
+      if (Object.keys(fieldErrors).length) {
+        setErrors((prev) => ({ ...prev, ...fieldErrors }));
+        setCurrentStep(1); // email / phone / name all live on step 1
+      } else {
+        setSubmitError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -249,6 +299,7 @@ export default function StockistSignup() {
         style={styles.container}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
@@ -320,6 +371,7 @@ export default function StockistSignup() {
                   placeholder="Pharmacy Name"
                   value={form.name}
                   onChangeText={(v) => handleInputChange("name", v)}
+                  fieldKey="name"
                   error={errors.name}
                 />
                 <Input
@@ -338,6 +390,7 @@ export default function StockistSignup() {
                   onChangeText={(v) => handleInputChange("email", v)}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  fieldKey="email"
                   error={errors.email}
                 />
                 <Input
@@ -347,6 +400,8 @@ export default function StockistSignup() {
                   value={form.phone}
                   onChangeText={(v) => handleInputChange("phone", v)}
                   keyboardType="phone-pad"
+                  fieldKey="phone"
+                  error={errors.phone}
                 />
                 <Input
                   label="Password"
@@ -355,6 +410,7 @@ export default function StockistSignup() {
                   value={form.password}
                   onChangeText={(v) => handleInputChange("password", v)}
                   secureTextEntry
+                  fieldKey="password"
                   error={errors.password}
                 />
               </View>
@@ -369,6 +425,7 @@ export default function StockistSignup() {
                   placeholder="Shop Address"
                   value={form.address.street}
                   onChangeText={(v) => handleInputChange("address.street", v)}
+                  fieldKey="address.street"
                   error={errors["address.street"]}
                 />
                 <View style={styles.row}>
@@ -398,6 +455,7 @@ export default function StockistSignup() {
                   value={form.address.pincode}
                   onChangeText={(v) => handleInputChange("address.pincode", v)}
                   keyboardType="number-pad"
+                  fieldKey="address.pincode"
                   error={errors["address.pincode"]}
                 />
                 <SectionHeader icon="file-text" title="Professional" />
@@ -407,6 +465,7 @@ export default function StockistSignup() {
                   placeholder="License No"
                   value={form.licenseNumber}
                   onChangeText={(v) => handleInputChange("licenseNumber", v)}
+                  fieldKey="licenseNumber"
                   error={errors.licenseNumber}
                 />
 
@@ -419,6 +478,7 @@ export default function StockistSignup() {
                     onChangeText={(v) => handleInputChange("licenseExpiry", v)}
                     //@ts-ignore
                     type="date"
+                    fieldKey="licenseExpiry"
                     error={errors.licenseExpiry}
                   />
                 ) : (
@@ -433,6 +493,7 @@ export default function StockistSignup() {
                       value={form.licenseExpiry}
                       editable={false}
                       pointerEvents="none"
+                      fieldKey="licenseExpiry"
                       error={errors.licenseExpiry}
                     />
                   </TouchableOpacity>
@@ -452,6 +513,7 @@ export default function StockistSignup() {
                     onChangeText={(v) => handleInputChange("dob", v)}
                     //@ts-ignore
                     type="date"
+                    fieldKey="dob"
                     error={errors.dob}
                   />
                 ) : (
@@ -466,6 +528,7 @@ export default function StockistSignup() {
                       value={form.dob}
                       editable={false}
                       pointerEvents="none"
+                      fieldKey="dob"
                       error={errors.dob}
                     />
                   </TouchableOpacity>
@@ -507,6 +570,10 @@ export default function StockistSignup() {
                 />
               </View>
             )}
+
+            {submitError ? (
+              <Text style={styles.submitErrorText}>{submitError}</Text>
+            ) : null}
 
             <TouchableOpacity
               onPress={currentStep === totalSteps ? handleSubmit : nextStep}
@@ -553,12 +620,17 @@ const SectionHeader = ({ icon, title }) => (
   </View>
 );
 
-const Input = ({ label, icon, error, secureTextEntry, ...props }) => {
+const Input = ({ label, icon, error, fieldKey, secureTextEntry, ...props }) => {
   const [show, setShow] = useState(false);
   const isPassword = secureTextEntry;
 
   return (
-    <View style={styles.inputGroup}>
+    <View
+      style={styles.inputGroup}
+      ref={(r) => {
+        if (fieldKey) fieldRefs[fieldKey] = r;
+      }}
+    >
       {label && <Text style={styles.label}>{label}</Text>}
       <View style={styles.inputWrapper}>
         {icon && (
@@ -694,7 +766,20 @@ const styles = StyleSheet.create({
   inputIcon: { marginRight: 12 },
   eyeIcon: { padding: 4 },
   inputError: { borderColor: "#fecaca" },
-  errorText: { color: "#ef4444", fontSize: 11, marginTop: 4, marginLeft: 4 },
+  errorText: {
+    color: "#ef4444",
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 4,
+    marginLeft: 4,
+  },
+  submitErrorText: {
+    color: "#dc2626",
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    marginBottom: 10,
+  },
   row: { flexDirection: "row", gap: 12 },
   uploadGroup: { marginBottom: 20 },
   uploadBox: {

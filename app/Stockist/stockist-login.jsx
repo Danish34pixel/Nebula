@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -26,6 +25,7 @@ export default function StockistLogin() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     // Load remembered email if exists
@@ -42,10 +42,11 @@ export default function StockistLogin() {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Please fill in all fields");
+      setErrorMsg("Please fill in all fields");
       return;
     }
 
+    setErrorMsg("");
     setLoading(true);
     try {
       const res = await fetch(apiUrl("/api/auth/login"), {
@@ -54,8 +55,12 @@ export default function StockistLogin() {
         body: JSON.stringify({ email, password, role: "stockist" }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
+      if (res.status === 401) {
+        setErrorMsg("Invalid credentials");
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.message || "Login failed");
       }
@@ -90,7 +95,7 @@ export default function StockistLogin() {
         router.replace("/Stockist/stockist-dashboard");
       }
     } catch (err) {
-      Alert.alert("Login Error", err.message);
+      setErrorMsg(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -151,7 +156,7 @@ export default function StockistLogin() {
                       style={styles.input}
                       placeholder="Enter your email"
                       value={email}
-                      onChangeText={setEmail}
+                      onChangeText={(t) => { setEmail(t); if (errorMsg) setErrorMsg(""); }}
                       keyboardType="email-address"
                       autoCapitalize="none"
                     />
@@ -171,7 +176,7 @@ export default function StockistLogin() {
                       style={styles.input}
                       placeholder="Enter your password"
                       value={password}
-                      onChangeText={setPassword}
+                      onChangeText={(t) => { setPassword(t); if (errorMsg) setErrorMsg(""); }}
                       secureTextEntry={!showPassword}
                     />
                     <TouchableOpacity
@@ -208,6 +213,10 @@ export default function StockistLogin() {
                     <Text style={styles.forgotText}>Forgot password?</Text>
                   </TouchableOpacity>
                 </View>
+
+                {errorMsg ? (
+                  <Text style={styles.errorText}>{errorMsg}</Text>
+                ) : null}
 
                 <TouchableOpacity
                   style={styles.loginBtn}
@@ -339,6 +348,14 @@ const styles = StyleSheet.create({
   checkboxActive: { backgroundColor: "#14b8a6", borderColor: "#14b8a6" },
   rememberText: { fontSize: 14, color: "#64748b" },
   forgotText: { fontSize: 14, color: "#0d9488", fontWeight: "600" },
+  errorText: {
+    color: "#dc2626",
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    marginTop: 4,
+    marginBottom: 6,
+  },
   loginBtn: { borderRadius: 16, overflow: "hidden", marginTop: 10 },
   loginGradient: { paddingVertical: 16, alignItems: "center" },
   loginBtnText: { color: "#fff", fontSize: 16, fontWeight: "bold" },

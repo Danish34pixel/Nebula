@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, SafeAreaView } from "react-native";
+import { View, Text, Image, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, SafeAreaView, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { apiUrl } from "../config/api";
 import { secureStorage } from "../utils/secureStore";
+import { openPrivacy, openTerms } from "../components/LegalConsent";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -69,6 +70,41 @@ const Profile = () => {
       await AsyncStorage.removeItem("user");
     } catch (e) { }
     router.replace("/");
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete account",
+      "This permanently deletes your account, documents, requests and messages. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const token = await secureStorage.getItem("token");
+              const res = await fetch(apiUrl("/api/auth/me"), {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || !json.success) {
+                Alert.alert("Could not delete account", json.message || "Please try again or email support.");
+                return;
+              }
+              await secureStorage.removeItem("token");
+              await secureStorage.removeItem("refreshToken");
+              await AsyncStorage.removeItem("user");
+              Alert.alert("Account deleted", "Your account and data have been deleted.");
+              router.replace("/");
+            } catch (e) {
+              Alert.alert("Error", "Network error. Please try again.");
+            }
+          },
+        },
+      ],
+    );
   };
 
   const normalizeImageUrl = (url) => {
@@ -252,6 +288,14 @@ const Profile = () => {
                   <Text style={styles.logoutText}>Logout</Text>
                 </LinearGradient>
               </TouchableOpacity>
+              <TouchableOpacity onPress={handleDeleteAccount} style={{ marginTop: 14, alignItems: "center" }}>
+                <Text style={{ color: "#dc2626", fontWeight: "600" }}>Delete account</Text>
+              </TouchableOpacity>
+              <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 14 }}>
+                <Text onPress={openPrivacy} style={{ color: "#0b6bcb", textDecorationLine: "underline" }}>Privacy Policy</Text>
+                <Text style={{ color: "#94a3b8" }}>  |  </Text>
+                <Text onPress={openTerms} style={{ color: "#0b6bcb", textDecorationLine: "underline" }}>Terms</Text>
+              </View>
             </View>
 
           </View>

@@ -166,7 +166,7 @@ const PurchaserVerification = () => {
             <View style={styles.footer}>
               <Feather name="info" size={16} color="#94a3b8" style={styles.infoIcon} />
               <Text style={styles.footerText}>
-                You can close the app and come back. We'll unlock your account once all 3 stockists approve.
+                You can close the app and come back. We&apos;ll unlock your account once all 3 stockists approve.
               </Text>
             </View>
           ) : null}

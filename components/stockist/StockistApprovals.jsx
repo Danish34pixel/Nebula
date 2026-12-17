@@ -16,7 +16,7 @@ import { fetchJson } from "../../config/api";
 
 const { width } = Dimensions.get("window");
 
-const RequestModal = memo(({ request, onClose, onApprove, processing }) => {
+const RequestModal = memo(function RequestModal({ request, onClose, onApprove, processing }) {
   if (!request) return null;
 
   return (

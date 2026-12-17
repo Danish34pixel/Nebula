@@ -19,6 +19,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl, postForm } from "../../config/api";
+import LegalConsent from "../../components/LegalConsent";
 
 // Registry of rendered fields (key -> View ref) used to scroll to the first error.
 const fieldRefs = {};
@@ -97,6 +98,7 @@ export default function MedicalSignup() {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const scrollRef = useRef(null);
 
   // Scroll to the first field that has an error.
@@ -153,7 +155,7 @@ export default function MedicalSignup() {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType?.Images || "images",
+      mediaTypes: "images",
       allowsEditing: true,
       quality: 0.8,
     });
@@ -166,6 +168,7 @@ export default function MedicalSignup() {
 
   const handleSubmit = async () => {
     setSubmitError("");
+    if (!agreed) { setSubmitError("Please accept the Terms & Privacy Policy to continue."); return; }
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -395,6 +398,8 @@ export default function MedicalSignup() {
                 showEye={showPassword}
                 onToggleEye={() => setShowPassword(!showPassword)}
               />
+
+              <LegalConsent agreed={agreed} onChange={setAgreed} />
 
               {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 

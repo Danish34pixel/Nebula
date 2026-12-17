@@ -20,7 +20,7 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { apiUrl } from "../../config/api";
+import { apiUrl, WEB_BASE } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
 import IdentityCard from "../../components/stockist/IdentityCard";
 import StockistApprovals from "../../components/stockist/StockistApprovals";
@@ -161,7 +161,7 @@ const MedicineCard = ({ medicine }) => (
 );
 const StaffCard = ({ staff, onPreview, onApprove }) => {
   const qrUrl = useMemo(() => {
-    const profileUrl = `https://meditrap.com/Staff/${staff._id}`;
+    const profileUrl = `${WEB_BASE}/Staff/${staff._id}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
       profileUrl,
     )}`;
@@ -776,7 +776,7 @@ export default function StockistDashboard() {
 
   const qrDataUrl = useMemo(() => {
     if (!stockist?._id) return null;
-    const shareUrl = `https://meditrap.com/stockist/${stockist._id}`;
+    const shareUrl = `${WEB_BASE}/stockist/${stockist._id}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
       shareUrl,
     )}`;

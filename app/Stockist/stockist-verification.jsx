@@ -147,7 +147,7 @@ const StockistVerification = () => {
             <View style={styles.footer}>
               <Feather name="info" size={16} color="#94a3b8" style={styles.infoIcon} />
               <Text style={styles.footerText}>
-                You can close the app and wait. We'll give you access once the admin approves your license.
+                You can close the app and wait. We&apos;ll give you access once the admin approves your license.
               </Text>
             </View>
           )}

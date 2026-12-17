@@ -19,6 +19,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStorage } from "../../utils/secureStore";
 import { apiUrl, fetchJson, postForm, postJson } from "../../config/api";
+import LegalConsent from "../../components/LegalConsent";
 
 export default function PurchaserSignup() {
   const router = useRouter();
@@ -44,6 +45,7 @@ export default function PurchaserSignup() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [agreed, setAgreed] = useState(false);
 
   // Scroll-to-error support: remember each field's layout and scroll to the
   // first one that has a problem after a failed validation / server error.
@@ -180,6 +182,7 @@ export default function PurchaserSignup() {
   };
 
   const handleSubmit = async () => {
+    if (!agreed) { setErrorMessage("Please accept the Terms & Privacy Policy to continue."); return; }
     if (!validateForm()) return;
 
     setIsSubmitting(true);
@@ -713,6 +716,8 @@ export default function PurchaserSignup() {
               ) : null}
             </View>
 
+            <LegalConsent agreed={agreed} onChange={setAgreed} />
+
             <TouchableOpacity
               style={[
                 styles.submitBtn,
@@ -879,7 +884,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     shadowColor: "#000",
     shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 4 },
     shadowOffset: { width: 0, height: 4 },
     elevation: 20,
     zIndex: 9999,

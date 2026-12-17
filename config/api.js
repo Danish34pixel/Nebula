@@ -8,7 +8,6 @@ const ENV_API_DEFAULT =
   process.env.EXPO_PUBLIC_API_BASE_URL || process.env.EXPO_PUBLIC_API_URL || "";
 const ENV_API_WEB = process.env.EXPO_PUBLIC_API_BASE_URL_WEB || "";
 const ENV_API_NATIVE = process.env.EXPO_PUBLIC_API_BASE_URL_NATIVE || "";
-const DEV_API_DEFAULT = "https://api.medi-trap.com";
 
 // Normalize to remove trailing slash and whitespace
 const normalizeBase = (url) =>
@@ -57,26 +56,25 @@ const rewriteLocalhostForDevice = (url) => {
   }
 };
 
-const isDev = __DEV__ || process.env.NODE_ENV === "development";
-
+// Single source of truth: EXPO_PUBLIC_* env vars (see .env.local for local
+// testing; set them as EAS environment variables for store builds).
 const selectedBase =
   Platform.OS === "web"
-    ? isDev
-      ? DEV_API_DEFAULT
-      : ENV_API_WEB || ENV_API_DEFAULT || extraApiUrl
-    : isDev
-      ? DEV_API_DEFAULT
-      : ENV_API_NATIVE || ENV_API_DEFAULT || extraApiUrl;
+    ? ENV_API_WEB || ENV_API_DEFAULT || extraApiUrl
+    : ENV_API_NATIVE || ENV_API_DEFAULT || extraApiUrl;
 
 const resolvedBase = rewriteLocalhostForDevice(normalizeBase(selectedBase));
 
 if (!resolvedBase) {
   throw new Error(
-    "Missing EXPO_PUBLIC_API_BASE_URL. Set it in .env.local (e.g. https://api.medi-trap.com).",
+    "Missing EXPO_PUBLIC_API_BASE_URL. Set it in .env.local (local testing) or as an EAS environment variable (store builds).",
   );
 }
 
 export const API_BASE = resolvedBase;
+
+// Public website base (share links, legal pages) – from env, no hardcoded domain.
+export const WEB_BASE = normalizeBase(process.env.EXPO_PUBLIC_WEB_URL || "");
 
 if (
   process.env.NODE_ENV === "production" &&
@@ -135,7 +133,19 @@ export const fetchJson = async (path, options = {}) => {
     const body = text && isJson ? JSON.parse(text) : text;
 
     if (!res.ok) {
-      if (res.status === 401) {
+      // 403 with an accountStatus = subscription/trial expired or account not
+      // active: end the session so the user must sign in again (login is blocked too).
+      const blockedStatuses = [
+        "subscription_expired",
+        "pending_payment",
+        "pending_admin_verification",
+        "rejected",
+      ];
+      const bodyStatus = isJson && body ? body.accountStatus : null;
+      if (
+        res.status === 401 ||
+        (res.status === 403 && blockedStatuses.includes(bodyStatus))
+      ) {
         await secureStorage.removeItem("token");
         await secureStorage.removeItem("refreshToken");
         await secureStorage.removeItem("user");

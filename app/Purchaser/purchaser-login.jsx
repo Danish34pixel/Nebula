@@ -219,7 +219,7 @@ const PurchaserLogin = () => {
 
           {/* Sign Up Link */}
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Don't have an account? </Text>
+            <Text style={styles.footerText}>Don&apos;t have an account? </Text>
             <TouchableOpacity onPress={() => router.push('/Purchaser/purchaser-signup')}>
               <Text style={styles.signupLink}>Sign Up</Text>
             </TouchableOpacity>

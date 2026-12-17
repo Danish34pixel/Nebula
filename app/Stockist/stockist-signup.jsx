@@ -20,6 +20,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl, postForm } from "../../config/api";
+import LegalConsent from "../../components/LegalConsent";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
 const { width } = Dimensions.get("window");
@@ -54,6 +55,7 @@ export default function StockistSignup() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -180,6 +182,7 @@ export default function StockistSignup() {
 
   const handleSubmit = async () => {
     setSubmitError("");
+    if (!agreed) { setSubmitError("Please accept the Terms & Privacy Policy to continue."); return; }
     setLoading(true);
     try {
       const formData = new FormData();
@@ -570,6 +573,10 @@ export default function StockistSignup() {
                 />
               </View>
             )}
+
+            {currentStep === totalSteps ? (
+              <LegalConsent agreed={agreed} onChange={setAgreed} />
+            ) : null}
 
             {submitError ? (
               <Text style={styles.submitErrorText}>{submitError}</Text>

@@ -11,35 +11,37 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { WEB_BASE } from "../../config/api";
 
 const { width, height } = Dimensions.get("window");
 
 export default function StaffModel({ staff, onClose }) {
   const router = useRouter();
 
-  if (!staff) return null;
-
   const qrUrl = useMemo(() => {
+    if (!staff) return null;
     // Correct frontend URL for the staff profile
-    const profileUrl = `https://meditrap.com/Staff/${staff._id}`;
+    const profileUrl = `${WEB_BASE}/Staff/${staff._id}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
       profileUrl
     )}`;
-  }, [staff._id]);
+  }, [staff]);
 
   const formattedAddress = useMemo(() => {
-    if (!staff.address) return "N/A";
+    if (!staff || !staff.address) return "N/A";
     if (typeof staff.address === "object") {
       const { street, city, state, pincode } = staff.address;
       return [street, city, state, pincode].filter(Boolean).join(", ");
     }
     return staff.address;
-  }, [staff.address]);
+  }, [staff]);
 
   const handleOpenFull = () => {
     onClose();
     router.push(`/Staff/${staff._id}`);
   };
+
+  if (!staff) return null;
 
   return (
     <Modal

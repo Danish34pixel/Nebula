@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   AppState,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -107,6 +108,43 @@ export default function UrgentRequestChat() {
     }
   };
 
+  const handleReport = (item) => {
+    Alert.alert("Report message", "Report this message as abusive, fraudulent or inappropriate? Our team will review it.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Report",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await postJson(`/urgent-request/${id}/report`, { messageId: item._id });
+            Alert.alert("Thanks", "Report submitted. Our team will review it.");
+          } catch (e) {
+            Alert.alert("Error", "Could not submit the report. Please try again.");
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleBlock = () => {
+    Alert.alert("Block user", "You will no longer see messages from this user in this chat, and they cannot message you.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Block",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await postJson(`/urgent-request/${id}/block`, {});
+            await loadMessages();
+            Alert.alert("Blocked", "This user has been blocked.");
+          } catch (e) {
+            Alert.alert("Error", "Could not block the user. Please try again.");
+          }
+        },
+      },
+    ]);
+  };
+
   const renderMessage = ({ item }) => {
     const isMine = item.senderRole === myRole;
     return (
@@ -122,6 +160,18 @@ export default function UrgentRequestChat() {
         <Text style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}>
           {item.text}
         </Text>
+        {!isMine && (
+          <View style={styles.modRow}>
+            <TouchableOpacity onPress={() => handleReport(item)} style={styles.modBtn}>
+              <Feather name="flag" size={12} color="#b91c1c" />
+              <Text style={styles.modText}>Report</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleBlock} style={styles.modBtn}>
+              <Feather name="slash" size={12} color="#b91c1c" />
+              <Text style={styles.modText}>Block</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <Text style={isMine ? styles.timeTextMine : styles.timeTextTheirs}>
           {new Date(item.createdAt).toLocaleTimeString([], {
             hour: "2-digit",
@@ -243,6 +293,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e2e8f0",
   },
+  modRow: { flexDirection: "row", marginTop: 6 },
+  modBtn: { flexDirection: "row", alignItems: "center", marginRight: 14 },
+  modText: { color: "#b91c1c", fontSize: 11, marginLeft: 4 },
   senderName: {
     fontSize: 11,
     fontWeight: "700",

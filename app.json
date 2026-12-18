@@ -16,7 +16,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.dAnish.meditrap",
+      "package": "com.meditrap.app",
       "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

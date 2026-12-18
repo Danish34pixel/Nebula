@@ -17,6 +17,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
+import { openStockistCheckout } from "../../utils/stockistPayment";
 
 export default function StockistLogin() {
   const router = useRouter();
@@ -62,6 +63,13 @@ export default function StockistLogin() {
         return;
       }
       if (!res.ok) {
+        // Registration fee unpaid, or monthly maintenance overdue: continue
+        // to the hosted payment page.
+        if (data.paymentToken) {
+          setErrorMsg(data.message || "Payment required to continue.");
+          await openStockistCheckout(data.paymentToken);
+          return;
+        }
         throw new Error(data.message || "Login failed");
       }
 

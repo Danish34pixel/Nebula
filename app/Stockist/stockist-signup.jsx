@@ -20,6 +20,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl, postForm } from "../../config/api";
+import { openStockistCheckout } from "../../utils/stockistPayment";
 import LegalConsent from "../../components/LegalConsent";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
@@ -256,6 +257,16 @@ export default function StockistSignup() {
           response.data?.id ||
           response.user?._id ||
           response.user?.id;
+
+        // Rs.100 registration fee + monthly auto-pay: collected before the
+        // registration goes to admin for approval.
+        if (response.paymentToken) {
+          try {
+            await openStockistCheckout(response.paymentToken);
+          } catch (e) {
+            console.warn("Could not open payment page:", e?.message);
+          }
+        }
 
         if (stockistId) {
           // Clear any old pending IDs first to avoid cross-role confusion

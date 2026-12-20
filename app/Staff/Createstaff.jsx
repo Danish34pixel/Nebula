@@ -69,7 +69,11 @@ export default function CreateStaff() {
   }, [loadData]);
 
   const pickImage = async (type) => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    // Android uses the system photo picker (no storage permission needed).
+    const status =
+      Platform.OS === "android"
+        ? "granted"
+        : (await ImagePicker.requestMediaLibraryPermissionsAsync()).status;
     if (status !== "granted") {
       Alert.alert("Permission Denied", "We need access to your gallery to upload images.");
       return;

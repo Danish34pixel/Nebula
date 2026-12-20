@@ -92,7 +92,11 @@ export default function PurchaserSignup() {
   };
 
   const pickImage = async (fieldName) => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    // Android uses the system photo picker (no storage permission needed).
+    const status =
+      Platform.OS === "android"
+        ? "granted"
+        : (await ImagePicker.requestMediaLibraryPermissionsAsync()).status;
     if (status !== "granted") {
       alert("Sorry, we need camera roll permissions to make this work!");
       return;

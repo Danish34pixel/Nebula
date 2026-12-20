@@ -200,6 +200,7 @@ const Screen = ({ navigation: navProp }) => {
   const [selectedSection, setSelectedSection] = useState(null);
   const [fullscreenStockist, setFullscreenStockist] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showAllMedicines, setShowAllMedicines] = useState(false);
   const [sectionData, setSectionData] = useState([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
@@ -732,7 +733,10 @@ const Screen = ({ navigation: navProp }) => {
         key={section._id || index}
         style={styles.card}
         activeOpacity={0.9}
-        onPress={() => setFullscreenStockist(index)}
+        onPress={() => {
+          setShowAllMedicines(false);
+          setFullscreenStockist(index);
+        }}
       >
         {section.image ? (
           <Image source={{ uri: section.image }} style={styles.cardCover} />
@@ -918,7 +922,10 @@ const Screen = ({ navigation: navProp }) => {
                   </Text>
                 </View>
               </View>
-              {currentSection.Medicines.slice(0, 5).map((medicine, i) => (
+              {(showAllMedicines
+                ? currentSection.Medicines
+                : currentSection.Medicines.slice(0, 5)
+              ).map((medicine, i) => (
                 <View key={i} style={styles.medItemRow}>
                   <View style={styles.medIconBox}>
                     <MedicineIcon size={22} />
@@ -930,9 +937,14 @@ const Screen = ({ navigation: navProp }) => {
                 </View>
               ))}
               {currentSection.Medicines.length > 5 && (
-                <TouchableOpacity style={styles.viewAllBtn}>
+                <TouchableOpacity
+                  style={styles.viewAllBtn}
+                  onPress={() => setShowAllMedicines((v) => !v)}
+                >
                   <Text style={styles.viewAllText}>
-                    View All {currentSection.Medicines.length} Medicines
+                    {showAllMedicines
+                      ? "Show Less"
+                      : `View All ${currentSection.Medicines.length} Medicines`}
                   </Text>
                 </TouchableOpacity>
               )}

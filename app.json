@@ -49,7 +49,9 @@
         {
           "photosPermission": "Meditrap needs access to your photos so you can upload your licence, ID and profile pictures."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -20,7 +20,7 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { apiUrl, WEB_BASE } from "../../config/api";
+import { apiUrl, WEB_BASE, fetchJson } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
 import IdentityCard from "../../components/stockist/IdentityCard";
 import StockistApprovals from "../../components/stockist/StockistApprovals";
@@ -82,10 +82,14 @@ const Avatar = ({ name, size = 48, style }) => {
   );
 };
 
-const CompanyCard = ({ company, productCount = 0 }) => {
+const CompanyCard = ({ company, productCount }) => {
   const router = useRouter();
   const goToCompany = () => {
-    if (company?._id) router.push(`/company/${company._id}/products`);
+    if (company?._id)
+      router.push({
+        pathname: `/company/${company._id}/products`,
+        params: { name: company.name || "" },
+      });
   };
 
   return (
@@ -113,7 +117,11 @@ const CompanyCard = ({ company, productCount = 0 }) => {
                 company.shortName ||
                 "Company"}
             </Text>
-            <Text style={styles.cardSubtitle}>{productCount} products</Text>
+            <Text style={styles.cardSubtitle}>
+              {typeof productCount === "number"
+                ? `${productCount} products`
+                : "Tap to view products"}
+            </Text>
           </View>
         </View>
         <TouchableOpacity
@@ -268,6 +276,10 @@ export default function StockistDashboard() {
   const [stockist, setStockist] = useState(null);
   const [companiesList, setCompaniesList] = useState([]);
   const [medicinesList, setMedicinesList] = useState([]);
+  // Medicines are loaded server-side (first page + search); total comes from the API.
+  const [medicineTotal, setMedicineTotal] = useState(0);
+  const [companyCounts, setCompanyCounts] = useState({});
+  const lastMedicineQuery = React.useRef("");
   const [staffs, setStaffs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -280,10 +292,10 @@ export default function StockistDashboard() {
   const stats = useMemo(
     () => ({
       companies: companiesList.length,
-      medicines: medicinesList.length,
+      medicines: medicineTotal || medicinesList.length,
       staff: staffs.length,
     }),
-    [companiesList.length, medicinesList.length, staffs.length],
+    [companiesList.length, medicinesList.length, medicineTotal, staffs.length],
   );
 
   const displayName = useMemo(() => {
@@ -344,7 +356,8 @@ export default function StockistDashboard() {
         "title",
         "shortName",
       ]),
-      medicines: filterByQuery(medicinesList, ["name"]),
+      // already filtered server-side (see the debounced search effect)
+      medicines: medicinesList,
       staff: filterByQuery(staffs, ["fullName", "name"]),
       approvals: [],
     }),
@@ -616,7 +629,8 @@ export default function StockistDashboard() {
 
       const [cRes, mRes, sRes] = await Promise.all([
         fetch(apiUrl("/company?limit=1000"), { headers }),
-        fetch(apiUrl("/medicine?limit=1000"), { headers }),
+        // Server-scoped to this stockist and paginated: never loads the whole catalogue.
+        fetch(apiUrl(`/medicine/scoped?stockist=${target._id}&limit=50`), { headers }),
         fetch(apiUrl(`/staff?stockist=${target._id}`), { headers }),
       ]);
 
@@ -702,9 +716,8 @@ export default function StockistDashboard() {
         }
       });
 
-      const filteredMeds = allMeds.filter((med) =>
-        medicineReferencesStockist(med, target),
-      );
+      const filteredMeds = allMeds;
+      setMedicineTotal(Number(mJson?.total) || allMeds.length);
 
       if (__DEV__) {
         console.log(`[Dashboard] Filtering complete for ${target.name || target.medicalName}`);
@@ -732,6 +745,18 @@ export default function StockistDashboard() {
       );
       setMedicinesList(filteredMeds);
       setStaffs(filteredStaffs);
+
+      // Per-company medicine counts (only available for the stockist's own session).
+      try {
+        const cm = await fetchJson("/api/company/mine");
+        const counts = {};
+        (cm?.data || []).forEach((c) => {
+          counts[String(c._id)] = c.medicineCount || 0;
+        });
+        setCompanyCounts(counts);
+      } catch {
+        setCompanyCounts({});
+      }
     } catch (err) {
       console.error("Dashboard error:", err);
       if (err?.message === "Unauthorized" || err?.message?.includes("login")) {
@@ -748,6 +773,33 @@ export default function StockistDashboard() {
   useEffect(() => {
     loadStockistData();
   }, [loadStockistData]);
+
+  // Debounced server-side medicine search for the Medicines tab.
+  useEffect(() => {
+    const q = query.trim();
+    if (activeTab !== "medicines" || !stockist?._id) return undefined;
+    if (q === lastMedicineQuery.current) return undefined;
+    let alive = true;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetchJson(
+          `/api/medicine/scoped?stockist=${stockist._id}&limit=50${
+            q ? `&q=${encodeURIComponent(q)}` : ""
+          }`,
+        );
+        if (!alive) return;
+        lastMedicineQuery.current = q;
+        setMedicinesList(res?.data || []);
+        if (!q) setMedicineTotal(Number(res?.total) || 0);
+      } catch {
+        /* keep the current list on a failed search */
+      }
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [query, activeTab, stockist?._id]);
 
   // Refresh data whenever the screen comes back into focus
   useFocusEffect(
@@ -998,7 +1050,13 @@ export default function StockistDashboard() {
               ) : filteredData[activeTab].length > 0 ? (
                 filteredData[activeTab].map((item, i) => {
                   if (activeTab === "companies")
-                    return <CompanyCard key={i} company={item} />;
+                    return (
+                      <CompanyCard
+                        key={item._id || i}
+                        company={item}
+                        productCount={companyCounts[String(item._id)]}
+                      />
+                    );
                   if (activeTab === "medicines")
                     return <MedicineCard key={i} medicine={item} />;
                   if (activeTab === "staff")
@@ -1021,6 +1079,14 @@ export default function StockistDashboard() {
                   </Text>
                 </View>
               )}
+              {activeTab === "medicines" &&
+                !query.trim() &&
+                medicineTotal > medicinesList.length && (
+                  <Text style={[styles.emptyText, { textAlign: "center", marginTop: 12 }]}>
+                    Showing {medicinesList.length} of {medicineTotal}. Search above, or open a
+                    company to browse all of its medicines.
+                  </Text>
+                )}
             </View>
           </View>
         </ScrollView>

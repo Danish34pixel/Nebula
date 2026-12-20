@@ -127,7 +127,7 @@ export default function StockistSignup() {
     if (step === 1) {
       if (!form.name.trim()) newErrors.name = "Firm name is required";
       if (!form.email.trim()) newErrors.email = "Email is required";
-      else if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(form.email.trim()))
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
         newErrors.email = "Enter a valid email address";
       const phoneLen = form.phone.trim().length;
       if (!phoneLen) newErrors.phone = "Phone number is required";

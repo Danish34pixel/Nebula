@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -15,6 +15,10 @@ const AdminDashboard = () => {
         colors={["#f8fafc", "#f1f5f9", "#e2e8f0"]}
         style={styles.container}
       >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
         <View style={styles.header}>
           <TouchableOpacity
             onPress={() => router.back()}
@@ -27,6 +31,25 @@ const AdminDashboard = () => {
         </View>
 
         <View style={styles.menu}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/Home")}
+          >
+            <LinearGradient
+              colors={["#0ea5e9", "#0284c7"]}
+              style={styles.iconBox}
+            >
+              <Feather name="grid" size={32} color="#fff" />
+            </LinearGradient>
+            <View style={styles.menuText}>
+              <Text style={styles.menuTitle}>Dashboard</Text>
+              <Text style={styles.menuSub}>
+                Open the main dashboard (medicine &amp; company search)
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={24} color="#94a3b8" />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => router.push("/Admin/users")}
@@ -121,11 +144,31 @@ const AdminDashboard = () => {
             </View>
             <Feather name="chevron-right" size={24} color="#94a3b8" />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/Admin/bulk-medicine-import")}
+          >
+            <LinearGradient
+              colors={["#8b5cf6", "#7c3aed"]}
+              style={styles.iconBox}
+            >
+              <Feather name="file-text" size={32} color="#fff" />
+            </LinearGradient>
+            <View style={styles.menuText}>
+              <Text style={styles.menuTitle}>Bulk Medicine Import</Text>
+              <Text style={styles.menuSub}>
+                Import medicines from Excel for a stockist&apos;s company
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={24} color="#94a3b8" />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Logged in as Administrator</Text>
         </View>
+        </ScrollView>
       </LinearGradient>
     </SafeAreaView>
   );
@@ -133,7 +176,8 @@ const AdminDashboard = () => {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  container: { flex: 1, padding: 24 },
+  container: { flex: 1 },
+  scrollContent: { padding: 24, paddingBottom: 48 },
   header: {
     flexDirection: "row",
     alignItems: "center",

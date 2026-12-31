@@ -5,6 +5,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "react-native-reanimated";
 import { purgePlaintextTokens } from "../utils/secureStore";
 
+// Release builds keep request payloads and account data out of the device log.
+if (!__DEV__) {
+  console.log = console.info = console.debug = () => {};
+}
+
 export default function RootLayout() {
   useEffect(() => {
     purgePlaintextTokens().catch(() => {});

@@ -136,8 +136,8 @@ export default function StockistSignup() {
       if (!phoneLen) newErrors.phone = "Phone number is required";
       else if (phoneLen < 7 || phoneLen > 20)
         newErrors.phone = "Enter a valid phone number (7-20 characters)";
-      if (!form.password || form.password.length < 6)
-        newErrors.password = "Password min 6 chars";
+      if (!form.password || form.password.length < 8)
+        newErrors.password = "Password min 8 chars";
     } else if (step === 2) {
       if (!form.address.street.trim())
         newErrors["address.street"] = "Street is required";

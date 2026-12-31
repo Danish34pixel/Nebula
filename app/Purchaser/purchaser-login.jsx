@@ -63,7 +63,6 @@ const PurchaserLogin = () => {
         if (res.data.refreshToken) {
           await secureStorage.setItem("refreshToken", res.data.refreshToken);
         }
-        await AsyncStorage.setItem("token", res.data.accessToken);
         await AsyncStorage.setItem("user", JSON.stringify(res.data.purchaser));
         await AsyncStorage.setItem("role", "purchaser");
         const pId = res.data.purchaser?.id || res.data.purchaser?._id || "";

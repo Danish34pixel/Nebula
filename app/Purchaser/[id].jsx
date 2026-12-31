@@ -20,6 +20,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { secureStorage } from "../../utils/secureStore";
+import { endServerSession } from "../../utils/logout";
 import { apiUrl, fetchJson } from "../../config/api";
 import MedicineIcon from "../../components/MedicineIcon";
 
@@ -121,6 +122,7 @@ export default function PurchaserDashboard() {
   }, [activeTab]);
 
   const handleLogout = async () => {
+    await endServerSession();
     await secureStorage.multiRemove([
       "token",
       "refreshToken",

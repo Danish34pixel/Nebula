@@ -1,9 +1,15 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "react-native-reanimated";
+import { purgePlaintextTokens } from "../utils/secureStore";
 
 export default function RootLayout() {
+  useEffect(() => {
+    purgePlaintextTokens().catch(() => {});
+  }, []);
+
   return (
     <SafeAreaProvider>
       <Stack screenOptions={{ headerShown: false }}>

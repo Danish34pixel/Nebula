@@ -6,6 +6,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { apiUrl } from "../config/api";
 import { secureStorage } from "../utils/secureStore";
+import { endServerSession } from "../utils/logout";
 import { openPrivacy, openTerms } from "../components/LegalConsent";
 
 const Profile = () => {
@@ -65,6 +66,7 @@ const Profile = () => {
 
   const handleLogout = async () => {
     try {
+      await endServerSession();
       await secureStorage.removeItem("token");
       await secureStorage.removeItem("refreshToken");
       await AsyncStorage.removeItem("user");

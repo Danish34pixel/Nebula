@@ -62,6 +62,16 @@ async function multiRemove(keys = []) {
   await Promise.all(keys.map((key) => removeRawItem(key)));
 }
 
+// Earlier builds also left tokens in plain AsyncStorage. Move or remove them.
+export async function purgePlaintextTokens() {
+  if (!canUseNativeSecureStore) return;
+  for (const key of SECURE_KEYS) {
+    // getRawItem moves a plain copy into SecureStore when that is empty.
+    await getRawItem(key);
+    await AsyncStorage.removeItem(key);
+  }
+}
+
 export const secureStorage = {
   getItem: getRawItem,
   setItem: setRawItem,

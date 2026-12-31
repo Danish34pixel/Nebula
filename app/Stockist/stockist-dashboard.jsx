@@ -22,9 +22,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiUrl, WEB_BASE, fetchJson } from "../../config/api";
 import { secureStorage } from "../../utils/secureStore";
+import { endServerSession } from "../../utils/logout";
 import IdentityCard from "../../components/stockist/IdentityCard";
 import StockistApprovals from "../../components/stockist/StockistApprovals";
 import StockistDemands from "../../components/stockist/StockistDemands";
+import BillingCard from "../../components/stockist/BillingCard";
 import StaffModel from "../Staff/StaffModel";
 import AnnouncementBell from "../../components/AnnouncementBell";
 import DemandNotificationBell from "../../components/DemandNotificationBell";
@@ -816,6 +818,7 @@ export default function StockistDashboard() {
   }, [authError, router]);
 
   const handleLogout = async () => {
+    await endServerSession();
     await secureStorage.multiRemove([
       "token",
       "refreshToken",
@@ -964,6 +967,8 @@ export default function StockistDashboard() {
               Alert.alert("Print", "Connect to a printer to print this ID.")
             }
           />
+
+          <BillingCard />
 
           {/* Stats */}
           <View style={styles.statsRow}>

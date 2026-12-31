@@ -262,19 +262,25 @@ export default function PurchaserSignup() {
         await AsyncStorage.setItem("pendingPurchaserId", purchaserId);
       }
 
-      const token = await AsyncStorage.getItem("token");
+      const token = await secureStorage.getItem("token");
       if (token) {
-        await postJson("/api/purchasing-card/request", {
-          stockistIds: selectedStockists,
-          purchaserId,
-          requester: { fullName: formData.fullName, email: formData.email },
-          purchaserData: {
-            fullName: formData.fullName,
-            address: formData.address,
-            contactNo: formData.contactNo,
-            email: formData.email,
-          },
-        });
+        // The account already exists, so a refused card request must not
+        // leave the user stuck on the signup form.
+        try {
+          await postJson("/api/purchasing-card/request", {
+            stockistIds: selectedStockists,
+            purchaserId,
+            requester: { fullName: formData.fullName, email: formData.email },
+            purchaserData: {
+              fullName: formData.fullName,
+              address: formData.address,
+              contactNo: formData.contactNo,
+              email: formData.email,
+            },
+          });
+        } catch (cardErr) {
+          console.warn("Purchasing card request was not sent:", cardErr?.status);
+        }
       }
 
       router.push("/purchasermiddle");

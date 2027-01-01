@@ -38,7 +38,7 @@ export default function StaffModel({ staff, onClose }) {
 
   const handleOpenFull = () => {
     onClose();
-    router.push(`/Staff/${staff._id}`);
+    router.push(`/Staff/${staff?._id}`);
   };
 
   if (!staff) return null;

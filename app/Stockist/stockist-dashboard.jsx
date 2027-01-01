@@ -27,6 +27,7 @@ import IdentityCard from "../../components/stockist/IdentityCard";
 import StockistApprovals from "../../components/stockist/StockistApprovals";
 import StockistDemands from "../../components/stockist/StockistDemands";
 import BillingCard from "../../components/stockist/BillingCard";
+import MarketSearch from "../../components/stockist/MarketSearch";
 import StaffModel from "../Staff/StaffModel";
 import AnnouncementBell from "../../components/AnnouncementBell";
 import DemandNotificationBell from "../../components/DemandNotificationBell";
@@ -947,6 +948,7 @@ export default function StockistDashboard() {
 
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -956,6 +958,8 @@ export default function StockistDashboard() {
           }
           contentContainerStyle={styles.scrollContent}
         >
+          <MarketSearch ownId={stockist?._id} />
+
           {/* Identity Card */}
           <IdentityCard
             stockist={{
@@ -998,7 +1002,7 @@ export default function StockistDashboard() {
               <View style={styles.searchContainer}>
                 <Feather name="search" size={20} color="#94a3b8" />
                 <TextInput
-                  placeholder={`Search ${activeTab}...`}
+                  placeholder={`Search my ${activeTab}...`}
                   style={styles.searchInput}
                   value={query}
                   onChangeText={setQuery}

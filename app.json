@@ -18,7 +18,7 @@
     "android": {
       "package": "com.meditrap.app",
       "allowBackup": false,
-      "versionCode": 23,
+      "versionCode": 25,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/final-logo.png"
